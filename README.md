@@ -6,13 +6,19 @@ Play it at https://maxhorstmann.net/castle/
 
 ## Current state
 
-Skeleton only: a single room (the Great Hall), a walking character, and a verb interface:
+Engine in place, rooms being added one at a time (see [DESIGN.md](DESIGN.md)). Playable now: the Great Hall.
+
+- **Three kids** — Tess, Ollie and Pip — each with their own inventory; switch with *New kid*
+- **Title screen** with *Continue*; progress autosaves to the browser (Esc returns to the menu)
 
 - **Verbs:** the 15 Maniac Mansion verbs — Push, Pull, Give, Open, Close, Read, Walk to, Pick up, What is, New kid, Unlock, Use, Turn on, Turn off, Fix (`Use X with Y`, `Give X to Y`, `Unlock X with Y`)
 - **Sentence line** shows the action being built as you hover objects
-- **Inventory** for picked-up items
 - A tiny puzzle: find the key and get the door open
 
 ## Tech
 
-Single `index.html` with a `<canvas>` and vanilla JavaScript — no build step. Open `index.html` in a browser to play locally.
+`<canvas>` and vanilla JavaScript — no build step. Open `index.html` in a browser to play locally.
+
+- `js/engine.js` — rendering, verbs, kids, inventory, walking, cutscenes, save/load
+- `js/rooms/*.js` — one file per room, registered with `defineRoom()` / `defineItem()`
+- `js/game.js` — start room, intro, boot
