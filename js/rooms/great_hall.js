@@ -102,6 +102,16 @@ defineItem({
     },
     objects: [
       {
+        id: 'front_door', name: 'front door',
+        rect: { x: 132, y: 128, w: 56, h: 8 }, walkTo: { x: 160, y: 132 }, faceDir: 'front',
+        actions: {
+          'What is': () => say('The front door, back out to the Courtyard.'),
+          'Walk to': () => enterRoom(kid(), 'courtyard', 202, 108, 'front'),
+          'Open': () => say("It's open."),
+          'Close': () => say("Let's leave it open. Just in case."),
+        },
+      },
+      {
         id: 'window', name: 'window',
         rect: { x: 266, y: 18, w: 34, h: 44 }, walkTo: { x: 283, y: 104 }, faceDir: 'back',
         draw: () => {
