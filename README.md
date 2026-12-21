@@ -13,6 +13,8 @@ Skeleton only: a single room (the Great Hall), a walking character, and a verb i
 - **Inventory** for picked-up items
 - A tiny puzzle: find the key and get the door open
 
+See [DESIGN.md](DESIGN.md) for the story, characters, rooms and puzzles.
+
 ## Tech
 
 Single `index.html` with a `<canvas>` and vanilla JavaScript — no build step. Open `index.html` in a browser to play locally.
