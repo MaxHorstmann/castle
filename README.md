@@ -6,7 +6,7 @@ Play it at https://maxhorstmann.net/castle/
 
 ## Current state
 
-Engine in place, rooms being added one at a time (see [DESIGN.md](DESIGN.md)). Playable now: the Great Hall.
+Engine in place, rooms being added one at a time (see [DESIGN.md](DESIGN.md)). Playable now: the Gate (start) and the Great Hall.
 
 - **Three kids** — Tess, Ollie and Pip — each with their own inventory; switch with *New kid*
 - **Title screen** with *Continue*; progress autosaves to the browser (Esc returns to the menu)
