@@ -1,11 +1,11 @@
 'use strict';
 // Game setup: where the kids start and the intro cutscene.
 
-GAME.startRoom = 'great_hall';
+GAME.startRoom = 'gate';
 GAME.intro = () => [
-  ['kid', "So this is Castle Grimhold. Hugo, where are you?"],
-  [kidById('ollie'), "We should split up and look around."],
-  [kidById('pip'), "Click 'New kid' to switch between us!"],
+  ['kid', "Castle Grimhold. Hugo's in there somewhere."],
+  [kidById('ollie'), "The drawbridge is up. How do we get in?"],
+  [kidById('pip'), "We'll think of something. Click 'New kid' to switch between us!"],
 ];
 
 startEngine();
