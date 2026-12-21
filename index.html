@@ -42,27 +42,44 @@ const COLORS = {
 };
 
 // ---------- Verbs ----------
-const VERBS = ['Walk to', 'Look at', 'Pick up', 'Open', 'Close', 'Use'];
-const verbRects = VERBS.map((name, i) => ({
+// Laid out like the original Maniac Mansion verb grid: 5 columns x 3 rows.
+const VERB_GRID = [
+  ['Push', 'Open', 'Walk to', 'New kid', 'Turn on'],
+  ['Pull', 'Close', 'Pick up', 'Unlock', 'Turn off'],
+  ['Give', 'Read', 'What is', 'Use', 'Fix'],
+];
+const verbRects = [];
+VERB_GRID.forEach((row, r) => row.forEach((name, c) => verbRects.push({
   name,
-  x: 4 + (i % 3) * 54,
-  y: 158 + Math.floor(i / 3) * 14,
-  w: 50,
-  h: 11,
-}));
+  x: 4 + c * 63,
+  y: 148 + r * 10,
+  w: 60,
+  h: 10,
+})));
+
+// Verbs that take a second object, and the preposition shown in the sentence line.
+const TWO_OBJECT_VERBS = { 'Use': 'with', 'Give': 'to', 'Unlock': 'with' };
 
 const DEFAULT_RESPONSES = {
-  'Look at': 'Nothing special about it.',
-  'Pick up': "I can't pick that up.",
+  'What is': (o) => `It's ${/^[aeiou]/.test(o.name) ? 'an' : 'a'} ${o.name}.`,
+  'Push': "It won't budge.",
+  'Pull': "It won't budge.",
+  'Give': "I don't think that would help.",
   'Open': "It doesn't open.",
   'Close': "It doesn't close.",
+  'Read': "There's nothing to read.",
+  'Pick up': "I can't pick that up.",
+  'Unlock': "There's nothing to unlock.",
   'Use': "That doesn't do anything.",
+  'Turn on': "It doesn't turn on.",
+  'Turn off': "It doesn't turn off.",
+  'Fix': "It doesn't need fixing.",
 };
 
 // ---------- Game state ----------
 const state = {
   verb: 'Walk to',
-  useWith: null,       // first object picked for "Use X with Y"
+  useWith: null,       // first object of a two-object verb, e.g. "Use brass key with ..."
   hover: null,         // object or verb under the mouse
   doorLocked: true,
   doorOpen: false,
@@ -91,40 +108,48 @@ const OBJECTS = [
     id: 'window', name: 'window',
     rect: { x: 266, y: 18, w: 34, h: 44 }, walkTo: { x: 283, y: 104 }, faceDir: 'back',
     actions: {
-      'Look at': () => say('A full moon tonight. Of course.'),
+      'What is': () => say('A full moon tonight. Of course.'),
       'Open': () => say("It's painted shut."),
+      'Push': () => say("It's painted shut."),
     },
   },
   {
     id: 'painting', name: 'painting',
     rect: { x: 36, y: 22, w: 40, h: 36 }, walkTo: { x: 56, y: 104 }, faceDir: 'back',
     actions: {
-      'Look at': () => say("A portrait of the castle's founder. His eyes seem to follow me."),
+      'What is': () => say("A portrait of the castle's founder. His eyes seem to follow me."),
       'Pick up': () => say("It's far too heavy."),
       'Open': () => say('I peek behind it. Just more wall.'),
+      'Read': () => say("The brass plaque says: 'Count Edmund Vex'."),
+      'Push': () => say('It swings a little, then settles back.'),
+      'Pull': () => say('It swings a little, then settles back.'),
     },
   },
   {
     id: 'torch1', name: 'torch',
     rect: { x: 104, y: 38, w: 12, h: 24 }, walkTo: { x: 110, y: 102 }, faceDir: 'back',
     actions: {
-      'Look at': () => say('A flickering torch.'),
+      'What is': () => say('A flickering torch.'),
       'Pick up': () => say("It's bolted to the wall."),
+      'Turn off': () => say("I'd rather not be in the dark."),
+      'Turn on': () => say("It's already burning."),
     },
   },
   {
     id: 'torch2', name: 'torch',
     rect: { x: 196, y: 38, w: 12, h: 24 }, walkTo: { x: 202, y: 102 }, faceDir: 'back',
     actions: {
-      'Look at': () => say('A flickering torch.'),
+      'What is': () => say('A flickering torch.'),
       'Pick up': () => say("It's bolted to the wall."),
+      'Turn off': () => say("I'd rather not be in the dark."),
+      'Turn on': () => say("It's already burning."),
     },
   },
   {
     id: 'door', name: 'door',
     rect: { x: 136, y: 36, w: 40, h: 60 }, walkTo: { x: 156, y: 101 }, faceDir: 'back',
     actions: {
-      'Look at': () => say(state.doorOpen
+      'What is': () => say(state.doorOpen
         ? 'Beyond the door is pitch darkness. (More rooms coming soon!)'
         : state.doorLocked ? 'A heavy oak door. It has a brass keyhole.' : 'A heavy oak door. Unlocked now.'),
       'Open': () => {
@@ -140,22 +165,35 @@ const OBJECTS = [
         if (state.doorOpen) say("It's too dark in there. I'd better wait. (More rooms coming soon!)");
       },
       'Pick up': () => say("Now that's just silly."),
+      'Push': () => say(state.doorOpen ? "It's already open." : state.doorLocked ? "It's locked." : "I should just open it."),
+      'Pull': () => say(state.doorOpen ? 'I should just close it.' : "It's locked tight."),
+      'Unlock': (item) => {
+        if (!item) return say('Unlock it with what?');
+        if (item.id !== 'key') return say("That doesn't fit the keyhole.");
+        if (!state.doorLocked) return say("It's already unlocked.");
+        state.doorLocked = false;
+        say('*Clunk* The door is unlocked.');
+      },
+      'UseWith': (item) => byId.door.actions.Unlock(item),
     },
   },
   {
     id: 'armor', name: 'suit of armor',
     rect: { x: 232, y: 46, w: 20, h: 60 }, walkTo: { x: 224, y: 110 }, faceDir: 'right', baseY: 106,
     actions: {
-      'Look at': () => say("A suit of armor. I hope nobody's inside."),
+      'What is': () => say("A suit of armor. I hope nobody's inside."),
       'Pick up': () => say('Way too heavy.'),
       'Open': () => say('The visor is rusted shut.'),
+      'Push': () => say('It wobbles dangerously. Better not.'),
+      'Pull': () => say('It wobbles dangerously. Better not.'),
+      'Fix': () => say("It's a little rusty, but it doesn't need me."),
     },
   },
   {
     id: 'table', name: 'table',
     rect: { x: 56, y: 96, w: 48, h: 18 }, walkTo: { x: 80, y: 124 }, faceDir: 'back', baseY: 114,
     actions: {
-      'Look at': () => say('An old oak table, covered in dust.'),
+      'What is': () => say('An old oak table, covered in dust.'),
       'Pick up': () => say("I'm not a furniture mover."),
     },
   },
@@ -164,14 +202,9 @@ const OBJECTS = [
     rect: { x: 74, y: 92, w: 10, h: 6 }, walkTo: { x: 80, y: 124 }, faceDir: 'back',
     pickable: true,
     actions: {
-      'Look at': () => say('A small brass key.'),
+      'What is': () => say('A small brass key.'),
       'Pick up': () => { takeItem('key'); say('Got it!'); },
-      'Use': (other) => {
-        if (other && other.id === 'door') {
-          if (!state.doorLocked) say("It's already unlocked.");
-          else { state.doorLocked = false; say('*Clunk* The door is unlocked.'); }
-        } else if (other) say("The key doesn't fit.");
-      },
+      'Read': () => say("There's a tiny engraving: 'L'."),
     },
   },
 ];
@@ -185,12 +218,12 @@ function takeItem(id) {
 }
 
 // ---------- Inventory layout ----------
-const INV = { x: 170, y: 152, w: 146, h: 44, cols: 2, rowH: 11, colW: 73 };
+const INV = { x: 4, y: 180, w: 312, h: 20, cols: 4, rowH: 9, colW: 78 };
 function inventoryRects() {
   return state.inventory.map((id, i) => ({
     obj: byId[id],
     x: INV.x + (i % INV.cols) * INV.colW,
-    y: INV.y + 2 + Math.floor(i / INV.cols) * INV.rowH,
+    y: INV.y + Math.floor(i / INV.cols) * INV.rowH,
     w: INV.colW - 2,
     h: INV.rowH,
   }));
@@ -230,6 +263,11 @@ canvas.addEventListener('mousedown', e => {
   const p = toLogical(e);
   const hit = hitTest(p);
   if (hit.kind === 'verb') {
+    if (hit.verb === 'New kid') {
+      resetVerb();
+      say("There's nobody else here... yet.");
+      return;
+    }
     state.verb = hit.verb;
     state.useWith = null;
     return;
@@ -243,28 +281,64 @@ canvas.addEventListener('mousedown', e => {
   }
   if (hit.kind === 'object' || hit.kind === 'item') {
     const obj = hit.obj;
-    if (state.verb === 'Use' && !state.useWith && obj.actions.Use && !obj.inRoom) {
-      state.useWith = obj; // "Use brass key with ..."
-      return;
-    }
-    if (state.verb === 'Use' && state.useWith) {
-      const first = state.useWith;
-      state.useWith = null;
-      if (first === obj) { resetVerb(); return; }
-      queueAction(obj, () => {
-        if (first.actions.Use) first.actions.Use(obj);
-        else say(DEFAULT_RESPONSES.Use);
-      });
-      return;
-    }
     const verb = state.verb;
-    queueAction(obj, () => {
-      const action = obj.actions[verb];
-      if (action) action();
-      else if (verb !== 'Walk to') say(DEFAULT_RESPONSES[verb]);
-    });
+    if (TWO_OBJECT_VERBS[verb]) {
+      if (!state.useWith) {
+        // Use: only items with a "use with" make sense as the first object.
+        // Give: the first object must be something I'm carrying.
+        // Unlock: the first object is the lock; the key comes second.
+        const needsSecond =
+          verb === 'Unlock' ||
+          (verb === 'Give' && !obj.inRoom) ||
+          (verb === 'Use' && !obj.inRoom);
+        if (needsSecond) { state.useWith = obj; return; }
+        if (verb === 'Give') { say("I don't have that."); resetVerb(); return; }
+        runSingle(obj, verb);
+        return;
+      }
+      const first = state.useWith;
+      if (first === obj) { resetVerb(); return; }
+      const target = verb === 'Unlock' ? first : obj;
+      const item = verb === 'Unlock' ? obj : first;
+      if (verb === 'Unlock' && target.inRoom === false && item.inRoom !== false) {
+        say("I'd need to be carrying the key."); resetVerb(); return;
+      }
+      queueAction(target, () => runTwo(verb, target, item));
+      return;
+    }
+    if (verb === 'What is') {
+      // Identifying things doesn't require walking over.
+      resetVerb();
+      runVerb(obj, verb);
+      return;
+    }
+    runSingle(obj, verb);
   }
 });
+
+function runVerb(obj, verb, arg) {
+  const action = obj.actions[verb];
+  if (action) return action(arg);
+  if (verb === 'Walk to') return;
+  const d = DEFAULT_RESPONSES[verb];
+  say(typeof d === 'function' ? d(obj) : d);
+}
+
+function runSingle(obj, verb) {
+  queueAction(obj, () => runVerb(obj, verb));
+}
+
+function runTwo(verb, target, item) {
+  if (verb === 'Unlock') return runVerb(target, 'Unlock', item);
+  if (verb === 'Give') {
+    if (target.actions.Give) return target.actions.Give(item);
+    return say("I don't think they want that.");
+  }
+  // Use X with Y: either object may know how to handle the pair.
+  if (target.actions.UseWith) return target.actions.UseWith(item);
+  if (item.actions.Use) return item.actions.Use(target);
+  say(DEFAULT_RESPONSES.Use);
+}
 
 function resetVerb() {
   state.verb = 'Walk to';
@@ -523,7 +597,7 @@ function drawMessage(now) {
 
 function sentenceText() {
   let s = state.verb;
-  if (state.useWith) s += ' ' + state.useWith.name + ' with';
+  if (state.useWith) s += ' ' + state.useWith.name + ' ' + TWO_OBJECT_VERBS[state.verb];
   const h = state.hover;
   if (h && (h.kind === 'object' || h.kind === 'item') && h.obj !== state.useWith) s += ' ' + h.obj.name;
   return s;
@@ -536,7 +610,7 @@ function drawInterface() {
 
   ctx.textAlign = 'center';
   ctx.fillStyle = COLORS.sentence;
-  ctx.fillText(sentenceText(), W / 2, ROOM_H + 4);
+  ctx.fillText(sentenceText(), W / 2, ROOM_H + 2);
 
   ctx.textAlign = 'left';
   for (const v of verbRects) {
@@ -546,7 +620,7 @@ function drawInterface() {
     ctx.fillText(v.name, v.x, v.y + 1);
   }
 
-  rect(INV.x - 4, INV.y - 2, 1, INV.h + 2, '#222');
+  rect(4, INV.y - 3, W - 8, 1, '#222');
   const items = inventoryRects();
   if (!items.length) {
     ctx.fillStyle = '#444';
