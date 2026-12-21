@@ -8,7 +8,7 @@ Play it at https://maxhorstmann.net/castle/
 
 Skeleton only: a single room (the Great Hall), a walking character, and a verb interface:
 
-- **Verbs:** Walk to, Look at, Pick up, Open, Close, Use (`Use X with Y` for inventory items)
+- **Verbs:** the 15 Maniac Mansion verbs — Push, Pull, Give, Open, Close, Read, Walk to, Pick up, What is, New kid, Unlock, Use, Turn on, Turn off, Fix (`Use X with Y`, `Give X to Y`, `Unlock X with Y`)
 - **Sentence line** shows the action being built as you hover objects
 - **Inventory** for picked-up items
 - A tiny puzzle: find the key and get the door open
