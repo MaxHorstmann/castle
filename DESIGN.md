@@ -208,7 +208,7 @@ graph TD
   lab --> beat
   beat --> free[Lit lantern + ice cage: Hugo free]
   lantern --> free
-  free --> end([THE END])
+  free --> theEnd([THE END])
 ```
 
 ## Rules
